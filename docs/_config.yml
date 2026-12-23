@@ -1,0 +1,8 @@
+title: Folio Wiki
+description: Documentation and engineering notes for this repository
+markdown: kramdown
+highlighter: rouge
+permalink: pretty
+exclude:
+  - node_modules
+  - package.json
