@@ -1,8 +1,0 @@
-title: KOP — wiki & Support
-description: Kingdom of Powers (KOP) — An Independent Animation Team and Creative Community
-markdown: kramdown
-highlighter: rouge
-permalink: pretty
-exclude:
-  - node_modules
-  - package.json
