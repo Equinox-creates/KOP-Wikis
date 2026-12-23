@@ -16,160 +16,142 @@ const DOC_META: Record<string, PageMeta> = {
   'docs/index.md': {
     title: 'Home',
     folder: '',
-    author: 'Maya Lin',
-    updatedAt: daysAgo(1),
+    author: 'KOP Team',
+    updatedAt: daysAgo(0),
     order: 1,
     revisions: [
       {
         id: 'rev-home-2',
-        message: 'Refine overview and quick navigation links',
-        author: 'Maya Lin',
-        timestamp: daysAgo(1),
-        content: `# Welcome to Folio
-
-Folio is a quiet, fast Markdown wiki built for teams who keep their documentation close to their code. Pages live as plain \`.md\` files inside \`docs/\`, render with crisp typography and syntax highlighting, and work cleanly with **GitHub Pages**.
-
-## Start here
-
-- [[Getting Started]] — Understand how \`docs/\` maps straight into the wiki sidebar.
-- [[Writing Markdown]] — Reference for headings, tables, task lists, code blocks, and \`[[Wiki Links]]\`.
-- [[GitHub Pages Deployment]] — Publish the \`docs/\` folder using branch-based GitHub Pages.
-- [[Editorial Style Guide]] — Conventions for naming files and keeping documentation readable.
-- [[Changelog]] — Notable updates to this repository documentation.
-`,
+        message: 'Publish official Kingdom of Powers overview and founding details',
+        author: 'KOP Team',
+        timestamp: daysAgo(0),
+        content: '',
       },
       {
         id: 'rev-home-1',
-        message: 'Initial wiki home page',
-        author: 'David Park',
-        timestamp: daysAgo(6),
-        content: `# Welcome to Folio
+        message: 'Initial KOP – Kingdom of Powers summary',
+        author: 'Reno',
+        timestamp: '2025-10-16T12:00:00.000Z',
+        content: `# KOP – Kingdom of Powers
 
-Folio is a Markdown wiki for teams who keep documentation close to their code.
+*An Independent Animation Team and Creative Community*
 
-## Start here
+**Kingdom of Powers (KOP)** was founded on **16 October 2025** by **Reno**.
 
-- [[Getting Started]]
-- [[Writing Markdown]]
-- [[GitHub Pages Deployment]]
+- **Official YouTube Channel:** https://www.youtube.com/@KoPOfficialYT
+- **Official Discord Server:** https://discord.gg/uJs5nJwc4d
 `,
       },
     ],
   },
-  'docs/getting-started.md': {
-    title: 'Getting Started',
-    folder: 'Guides',
-    author: 'David Park',
-    updatedAt: daysAgo(2),
+  'docs/history.md': {
+    title: 'History',
+    folder: '',
+    author: 'KOP Team',
+    updatedAt: daysAgo(0),
     order: 2,
     revisions: [
       {
-        id: 'rev-gs-2',
-        message: 'Document docs/ folder convention and GitHub Pages support',
-        author: 'David Park',
-        timestamp: daysAgo(2),
-        content: `# Getting Started
-
-All wiki pages are loaded directly from plain Markdown files stored in your repository's \`docs/\` folder.
-
-| Folder | Purpose |
-| :--- | :--- |
-| \`docs/index.md\` | Wiki landing page |
-| \`docs/*.md\` | Top-level documentation pages |
-| \`docs/<section>/*.md\` | Automatically grouped into collapsible sidebar sections |
-`,
-      },
-      {
-        id: 'rev-gs-1',
-        message: 'Add initial getting started notes',
-        author: 'David Park',
-        timestamp: daysAgo(5),
-        content: `# Getting Started
-
-Wiki pages live as plain Markdown files inside \`docs/\`.
-`,
+        id: 'rev-hist-1',
+        message: 'Publish official History of KOP – Kingdom of Powers',
+        author: 'KOP Team',
+        timestamp: daysAgo(0),
+        content: '',
       },
     ],
   },
-  'docs/writing-markdown.md': {
-    title: 'Writing Markdown',
-    folder: 'Guides',
-    author: 'Elena Torres',
-    updatedAt: daysAgo(3),
+  'docs/credit.md': {
+    title: 'Credit',
+    folder: '',
+    author: 'KOP Team',
+    updatedAt: daysAgo(0),
     order: 3,
     revisions: [
       {
-        id: 'rev-md-2',
-        message: 'Add GFM tables, code block, and wiki link examples',
-        author: 'Elena Torres',
-        timestamp: daysAgo(3),
-        content: `# Writing Markdown
-
-Folio renders GitHub-Flavored Markdown (GFM) with syntax highlighting, balanced typography, automatic anchor links, and internal wiki linking.
-`,
+        id: 'rev-credit-1',
+        message: 'Add KOP – Kingdom of Powers credits page',
+        author: 'KOP Team',
+        timestamp: daysAgo(0),
+        content: '',
       },
     ],
   },
-  'docs/deployment/github-pages.md': {
-    title: 'GitHub Pages Deployment',
-    folder: 'Deployment',
-    author: 'Maya Lin',
-    updatedAt: daysAgo(1),
+  'docs/command-catalog.md': {
+    title: 'Command Catalog',
+    folder: 'Bot',
+    author: 'KOP Team',
+    updatedAt: daysAgo(0),
     order: 4,
     revisions: [
       {
-        id: 'rev-pages-2',
-        message: 'Switch instructions to branch-based /docs publishing',
-        author: 'Maya Lin',
-        timestamp: daysAgo(1),
-        content: `# GitHub Pages Deployment
-
-Publish cleanly from the \`main\` branch and \`/docs\` folder in GitHub Settings → Pages without extra workflow files.
-`,
+        id: 'rev-cmd-catalog-1',
+        message: 'Add Bot Command Catalog table',
+        author: 'KOP Team',
+        timestamp: daysAgo(0),
+        content: '',
       },
     ],
   },
-  'docs/editorial-style-guide.md': {
-    title: 'Editorial Style Guide',
-    folder: 'Reference',
-    author: 'Samir Patel',
-    updatedAt: daysAgo(7),
+  'docs/bot-faq.md': {
+    title: 'Bot FAQ',
+    folder: 'Bot',
+    author: 'KOP Team',
+    updatedAt: daysAgo(0),
     order: 5,
     revisions: [
       {
-        id: 'rev-style-1',
-        message: 'Publish initial editorial guidelines',
-        author: 'Samir Patel',
-        timestamp: daysAgo(7),
-        content: `# Editorial Style Guide
-
-Consistent writing makes a wiki feel authored by one thoughtful team.
-`,
+        id: 'rev-bot-faq-1',
+        message: 'Add Bot FAQ page',
+        author: 'KOP Team',
+        timestamp: daysAgo(0),
+        content: '',
       },
     ],
   },
-  'docs/changelog.md': {
-    title: 'Changelog',
-    folder: 'Reference',
-    author: 'David Park',
-    updatedAt: daysAgo(1),
+  'docs/service-and-policy.md': {
+    title: 'Service and Policy',
+    folder: 'Bot',
+    author: 'KOP Team',
+    updatedAt: daysAgo(0),
     order: 6,
     revisions: [
       {
-        id: 'rev-log-1',
-        message: 'Update changelog for streamlined GitHub-ready structure',
-        author: 'David Park',
-        timestamp: daysAgo(1),
-        content: `# Changelog
+        id: 'rev-service-policy-1',
+        message: 'Add Bot Service and Policy page',
+        author: 'KOP Team',
+        timestamp: daysAgo(0),
+        content: '',
+      },
+    ],
+  },
+  'docs/faq.md': {
+    title: 'FAQ',
+    folder: 'Support',
+    author: 'KOP Team',
+    updatedAt: daysAgo(0),
+    order: 7,
+    revisions: [
+      {
+        id: 'rev-faq-2',
+        message: 'Publish official KOP – Kingdom of Powers FAQ (Q1–Q88)',
+        author: 'KOP Team',
+        timestamp: daysAgo(0),
+        content: '',
+      },
+      {
+        id: 'rev-faq-1',
+        message: 'Add initial troubleshooting FAQ',
+        author: 'KOP Team',
+        timestamp: daysAgo(2),
+        content: `# Troubleshooting & FAQ
 
-Notable updates to this documentation workspace.
+Quick solutions for the most common questions about running KOP in your Discord server.
 `,
       },
     ],
   },
 };
 
-// Automatically discover and bundle every Markdown file placed inside /docs
 const rawDocFiles = import.meta.glob<string>('/docs/**/*.md', {
   query: '?raw',
   import: 'default',
@@ -183,7 +165,7 @@ export const WIKI_PAGES: WikiPage[] = Object.entries(rawDocFiles)
     const title = meta?.title ?? titleFromPath(path);
     const folder = meta?.folder ?? folderFromPath(path, 'docs');
     const updatedAt = meta?.updatedAt ?? daysAgo(1);
-    const author = meta?.author ?? 'Repository contributor';
+    const author = meta?.author ?? 'KOP Team';
     const baseRevs = meta?.revisions ?? [];
     const revisions: WikiRevision[] =
       baseRevs.length > 0

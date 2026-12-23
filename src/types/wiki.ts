@@ -24,7 +24,7 @@ export interface TocHeading {
   level: number;
 }
 
-export type ActiveTab = 'wiki' | 'history' | 'publishing' | 'markdown' | 'feedback';
+export type ActiveTab = 'wiki' | 'history' | 'faq' | 'feedback';
 
 export interface DiffLine {
   type: 'context' | 'add' | 'remove';

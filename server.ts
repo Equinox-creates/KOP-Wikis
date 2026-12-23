@@ -1,7 +1,12 @@
 import path from 'node:path';
 import dotenv from 'dotenv';
 import express from 'express';
+import multer from 'multer';
 import { createServer as createViteServer } from 'vite';
+import {
+  ALLOWED_FEEDBACK_CATEGORIES,
+  checkMessageContent,
+} from './src/lib/contentFilter.ts';
 
 dotenv.config();
 
@@ -9,11 +14,47 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '64kb' }));
 
-const ALLOWED_FEEDBACK_TYPES = new Set(['FeedBack', 'Error']);
+const ALLOWED_FEEDBACK_TYPES = new Set<string>(ALLOWED_FEEDBACK_CATEGORIES);
 const MAX_MESSAGE_LENGTH = 1900;
+const MAX_FILE_COUNT = 3;
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.txt',
+  '.md',
+  '.log',
+  '.json',
+  '.csv',
+  '.pdf',
+]);
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
 const RATE_LIMIT_MAX = 10;
 const submissionTimestamps = new Map<string, number[]>();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_FILE_SIZE_BYTES,
+    files: MAX_FILE_COUNT,
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (!ALLOWED_EXTENSIONS.has(ext)) {
+      cb(new Error(`Unsupported file type (${ext || 'unknown'}). Allowed: images, PDF, TXT, MD, JSON, CSV, LOG.`));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+function sanitizeFileName(name: string): string {
+  const base = path.basename(name || 'attachment').replace(/[^a-zA-Z0-9._-]/g, '_');
+  return base.slice(0, 100) || 'attachment';
+}
 
 function isValidDiscordWebhook(rawUrl: string): boolean {
   try {
@@ -41,7 +82,40 @@ function checkRateLimit(clientKey: string): boolean {
   return true;
 }
 
-app.post('/api/feedback', async (req, res) => {
+function parseUploadMiddleware(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+) {
+  const contentType = req.headers['content-type'] || '';
+  if (!contentType.includes('multipart/form-data')) {
+    next();
+    return;
+  }
+  upload.array('files', MAX_FILE_COUNT)(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        res.status(400).json({ error: 'Each attached file must be 5 MB or smaller.' });
+        return;
+      }
+      if (err.code === 'LIMIT_FILE_COUNT') {
+        res.status(400).json({ error: `You can attach up to ${MAX_FILE_COUNT} files per submission.` });
+        return;
+      }
+      res.status(400).json({ error: err.message });
+      return;
+    }
+    res.status(400).json({
+      error: err instanceof Error ? err.message : 'Could not process attached files.',
+    });
+  });
+}
+
+app.post('/api/feedback', parseUploadMiddleware, async (req, res) => {
   const webhookUrl = process.env['DISCORD_WEBHOOK_URL']?.trim();
   if (!webhookUrl) {
     res.status(503).json({
@@ -69,12 +143,9 @@ app.post('/api/feedback', async (req, res) => {
   const message = rawMessage.trim();
 
   if (!ALLOWED_FEEDBACK_TYPES.has(type)) {
-    res.status(400).json({ error: 'Please select either FeedBack or Error.' });
-    return;
-  }
-
-  if (!message) {
-    res.status(400).json({ error: 'Please write a message before submitting.' });
+    res.status(400).json({
+      error: 'Please select FeedBack, Error, Suggestion, or Other.',
+    });
     return;
   }
 
@@ -85,17 +156,48 @@ app.post('/api/feedback', async (req, res) => {
     return;
   }
 
+  const moderation = checkMessageContent(message);
+  if (!moderation.allowed) {
+    res.status(400).json({
+      error: moderation.reason || 'Message did not pass moderation checks.',
+    });
+    return;
+  }
+
   const formattedContent = `**[${type}]**\n* ${message}`;
+  const files = Array.isArray(req.files) ? (req.files as Express.Multer.File[]) : [];
 
   try {
-    const discordResp = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        content: formattedContent,
-        allowed_mentions: { parse: [] },
-      }),
-    });
+    let discordResp: Response;
+    if (files.length > 0) {
+      const formData = new FormData();
+      formData.append(
+        'payload_json',
+        JSON.stringify({
+          content: formattedContent,
+          allowed_mentions: { parse: [] },
+        }),
+      );
+      files.forEach((file, index) => {
+        const safeName = sanitizeFileName(file.originalname);
+        const bytes = new Uint8Array(file.buffer);
+        const blob = new Blob([bytes], { type: file.mimetype || 'application/octet-stream' });
+        formData.append(`files[${index}]`, blob, safeName);
+      });
+      discordResp = await fetch(webhookUrl, {
+        method: 'POST',
+        body: formData,
+      });
+    } else {
+      discordResp = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: formattedContent,
+          allowed_mentions: { parse: [] },
+        }),
+      });
+    }
 
     if (!discordResp.ok) {
       res.status(502).json({
@@ -104,7 +206,11 @@ app.post('/api/feedback', async (req, res) => {
       return;
     }
 
-    res.json({ ok: true, formatted: formattedContent });
+    res.json({
+      ok: true,
+      formatted: formattedContent,
+      attachmentCount: files.length,
+    });
   } catch (err) {
     console.error('Feedback webhook error:', err);
     res.status(500).json({
@@ -186,7 +292,7 @@ export class ErrorOverlay extends HTMLElement {}
   }
 
   app.listen(port, '0.0.0.0', () => {
-    console.log(`Folio server listening on http://0.0.0.0:${port}`);
+    console.log(`KOP wiki & Support server listening on http://0.0.0.0:${port}`);
   });
 }
 

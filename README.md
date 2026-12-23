@@ -1,50 +1,26 @@
-# Folio — Markdown Wiki
+# KOP — wiki & Support
 
-A refined, GitHub-inspired Markdown wiki reader with light and dark modes, instant `⌘K` / `/` search, collapsible sidebar navigation, automatic Table of Contents, revision diffs, and native `docs/` Markdown loading.
+Documentation, slash commands reference, troubleshooting guides, and feedback/error reporting for the **KOP** Discord bot.
 
-## Project Structure
+## Structure
 
 ```text
 .
-├── docs/                  # Markdown wiki pages (automatically shown in the sidebar)
+├── docs/
 │   ├── _config.yml
-│   ├── index.md
-│   ├── getting-started.md
-│   ├── writing-markdown.md
-│   ├── editorial-style-guide.md
-│   ├── changelog.md
-│   └── deployment/
-│       └── github-pages.md
+│   ├── index.md                 # KOP – Kingdom of Powers overview
+│   ├── history.md               # History of KOP
+│   ├── credit.md                # Credits & acknowledgments
+│   ├── command-catalog.md       # Bot command catalog
+│   ├── bot-faq.md               # Bot FAQ
+│   ├── service-and-policy.md    # Bot Service and Policy
+│   └── faq.md                   # Official KOP FAQ
 ├── public/
-│   └── .nojekyll          # Ensures Vite assets are served cleanly on GitHub Pages
-├── server.ts              # Express + Vite server (with zero-WebSocket dev shim)
-├── src/
-│   ├── components/        # Markdown renderer, Search modal, History, Publishing, TOC
-│   ├── lib/               # Wiki utilities and /docs Markdown loader
-│   ├── types/             # TypeScript interfaces
-│   ├── App.tsx
-│   ├── index.css          # Tailwind v4 dual-theme styles & prose typography
-│   └── main.tsx
-├── index.html
-├── package.json
-├── tsconfig.json
-└── vite.config.ts         # Uses relative base path for GitHub Pages compatibility
+│   └── .nojekyll
+├── server.ts                    # Serves the app & proxies /api/feedback to Discord
+└── src/                         # React + Tailwind v4 UI
 ```
 
-## Local Development
+## Configuration
 
-```bash
-npm install
-npm run dev
-```
-
-## Production Build
-
-```bash
-npm run build
-npm run start
-```
-
-## Adding or Editing Wiki Pages
-
-Place or edit any `.md` file inside `docs/` and push to GitHub. Subfolders inside `docs/` are automatically grouped into collapsible sections in the sidebar.
+Set `DISCORD_WEBHOOK_URL` in your environment (or **Settings > Secrets** in AI Studio) so the **Feedback** page can deliver formatted submissions and attachments to your Discord channel.

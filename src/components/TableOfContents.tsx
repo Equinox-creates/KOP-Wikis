@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { TocHeading } from '../types/wiki';
 
 interface TableOfContentsProps {
@@ -6,11 +6,15 @@ interface TableOfContentsProps {
 }
 
 export function TableOfContents({ headings }: TableOfContentsProps) {
-  const [activeId, setActiveId] = useState<string>(headings[0]?.id ?? '');
+  const displayHeadings = useMemo(
+    () => (headings.length > 24 ? headings.filter((h) => h.level <= 2) : headings),
+    [headings],
+  );
+  const [activeId, setActiveId] = useState<string>(displayHeadings[0]?.id ?? '');
 
   useEffect(() => {
-    if (!headings.length) return;
-    setActiveId(headings[0].id);
+    if (!displayHeadings.length) return;
+    setActiveId(displayHeadings[0].id);
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -22,15 +26,15 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
       { rootMargin: '-80px 0px -65% 0px', threshold: 0.1 },
     );
 
-    const elements = headings
+    const elements = displayHeadings
       .map((h) => document.getElementById(h.id))
       .filter((el): el is HTMLElement => Boolean(el));
     elements.forEach((el) => observer.observe(el));
 
     return () => observer.disconnect();
-  }, [headings]);
+  }, [displayHeadings]);
 
-  if (headings.length < 2) return null;
+  if (displayHeadings.length < 2) return null;
 
   return (
     <aside className="hidden xl:block">
@@ -39,7 +43,7 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
           On this page
         </p>
         <nav aria-label="Table of contents" className="space-y-1 border-l border-[#e5eaf1] dark:border-[#1f2835]">
-          {headings.map((h) => {
+          {displayHeadings.map((h) => {
             const isActive = activeId === h.id;
             const indentClass =
               h.level === 1
