@@ -309,6 +309,12 @@ export function FeedbackView() {
         : null;
 
       if (!resp.ok || !data?.ok) {
+        if (resp.status === 404 || resp.status === 405) {
+          setError(
+            'Direct submission requires the hosted server. On GitHub Pages, please share your message in the official KOP Discord server: https://discord.gg/uJs5nJwc4d',
+          );
+          return;
+        }
         setError(
           data?.error ||
             'Could not send your message right now. Please try again in a moment.',

@@ -135,12 +135,12 @@ export default function App() {
   );
 
   const historyPage = useMemo(
-    () => WIKI_PAGES.find((p) => p.path === 'docs/history.md') || WIKI_PAGES[0] || null,
+    () => WIKI_PAGES.find((p) => p.path === 'content/history.md') || WIKI_PAGES[0] || null,
     [],
   );
 
   const faqPage = useMemo(
-    () => WIKI_PAGES.find((p) => p.path === 'docs/faq.md') || WIKI_PAGES[0] || null,
+    () => WIKI_PAGES.find((p) => p.path === 'content/faq.md') || WIKI_PAGES[0] || null,
     [],
   );
 

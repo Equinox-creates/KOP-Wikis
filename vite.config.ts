@@ -28,6 +28,30 @@ export default defineConfig(() => {
           }
         },
       },
+      // Mirror the compiled static app into docs/ so GitHub Pages deployed
+      // from branch (/docs) serves the full interactive UI without needing
+      // Jekyll or .github/workflows permissions.
+      {
+        name: 'sync-dist-to-github-pages-docs',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const docsDir = path.resolve(__dirname, 'docs');
+          if (!fs.existsSync(distDir)) {
+            return;
+          }
+          fs.rmSync(docsDir, {recursive: true, force: true});
+          fs.cpSync(distDir, docsDir, {recursive: true, force: true});
+          const indexHtml = path.resolve(docsDir, 'index.html');
+          if (fs.existsSync(indexHtml)) {
+            fs.copyFileSync(indexHtml, path.resolve(docsDir, '404.html'));
+          }
+          fs.writeFileSync(path.resolve(docsDir, '.nojekyll'), '');
+        },
+      },
     ],
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.

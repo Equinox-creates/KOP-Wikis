@@ -13,7 +13,7 @@ interface PageMeta {
 }
 
 const DOC_META: Record<string, PageMeta> = {
-  'docs/index.md': {
+  'content/index.md': {
     title: 'Home',
     folder: '',
     author: 'KOP Team',
@@ -44,7 +44,7 @@ const DOC_META: Record<string, PageMeta> = {
       },
     ],
   },
-  'docs/history.md': {
+  'content/history.md': {
     title: 'History',
     folder: '',
     author: 'KOP Team',
@@ -60,7 +60,7 @@ const DOC_META: Record<string, PageMeta> = {
       },
     ],
   },
-  'docs/credit.md': {
+  'content/credit.md': {
     title: 'Credit',
     folder: '',
     author: 'KOP Team',
@@ -76,7 +76,7 @@ const DOC_META: Record<string, PageMeta> = {
       },
     ],
   },
-  'docs/command-catalog.md': {
+  'content/command-catalog.md': {
     title: 'Command Catalog',
     folder: 'Bot',
     author: 'KOP Team',
@@ -92,7 +92,7 @@ const DOC_META: Record<string, PageMeta> = {
       },
     ],
   },
-  'docs/bot-faq.md': {
+  'content/bot-faq.md': {
     title: 'Bot FAQ',
     folder: 'Bot',
     author: 'KOP Team',
@@ -108,7 +108,7 @@ const DOC_META: Record<string, PageMeta> = {
       },
     ],
   },
-  'docs/service-and-policy.md': {
+  'content/service-and-policy.md': {
     title: 'Service and Policy',
     folder: 'Bot',
     author: 'KOP Team',
@@ -124,7 +124,7 @@ const DOC_META: Record<string, PageMeta> = {
       },
     ],
   },
-  'docs/faq.md': {
+  'content/faq.md': {
     title: 'FAQ',
     folder: 'Support',
     author: 'KOP Team',
@@ -152,7 +152,7 @@ Quick solutions for the most common questions about running KOP in your Discord 
   },
 };
 
-const rawDocFiles = import.meta.glob<string>('/docs/**/*.md', {
+const rawDocFiles = import.meta.glob<string>('/content/**/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -163,7 +163,7 @@ export const WIKI_PAGES: WikiPage[] = Object.entries(rawDocFiles)
     const path = globPath.replace(/^\/+/, '');
     const meta = DOC_META[path];
     const title = meta?.title ?? titleFromPath(path);
-    const folder = meta?.folder ?? folderFromPath(path, 'docs');
+    const folder = meta?.folder ?? folderFromPath(path, 'content');
     const updatedAt = meta?.updatedAt ?? daysAgo(1);
     const author = meta?.author ?? 'KOP Team';
     const baseRevs = meta?.revisions ?? [];
