@@ -50,7 +50,7 @@ The **KOP – Kingdom of Powers** name, identity, and official documentation rem
 If you have questions about these policies, spot an impersonator, or need to report a problem with the bot, please use one of the official channels:
 
 - **Feedback Tab:** Submit a message directly using the **Feedback** menu on the left.
-- **Official Discord Server:** https://discord.gg/uJs5nJwc4d
+- **Official Discord Server:** https://discord.gg/vp3EkW68Se
 - **Official YouTube Channel:** https://www.youtube.com/@KoPOfficialYT
 
 ---

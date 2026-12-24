@@ -39,7 +39,7 @@ const DOC_META: Record<string, PageMeta> = {
 **Kingdom of Powers (KOP)** was founded on **16 October 2025** by **Reno**.
 
 - **Official YouTube Channel:** https://www.youtube.com/@KoPOfficialYT
-- **Official Discord Server:** https://discord.gg/uJs5nJwc4d
+- **Official Discord Server:** https://discord.gg/vp3EkW68Se
 `,
       },
     ],

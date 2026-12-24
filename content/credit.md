@@ -21,7 +21,7 @@ KOP is built on the voluntary, unpaid contributions of its participating members
 ## Official Platforms
 
 - **Official YouTube Channel:** https://www.youtube.com/@KoPOfficialYT
-- **Official Discord Server:** https://discord.gg/uJs5nJwc4d
+- **Official Discord Server:** https://discord.gg/vp3EkW68Se
 
 ---
 

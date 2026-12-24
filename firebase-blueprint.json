@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "FeedbackSubmission": {
+      "title": "FeedbackSubmission",
+      "description": "A moderated support message submitted through the KOP Feedback & Support form.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["FeedBack", "Error", "Suggestion", "Other"],
+          "description": "Category selected by the sender."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 2000,
+          "description": "Message body submitted by the sender."
+        },
+        "formatted": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 2050,
+          "description": "Formatted Discord-style payload string."
+        },
+        "attachmentNames": {
+          "type": "array",
+          "description": "Up to 3 optional attachment filenames referenced with the submission."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "resolved"],
+          "description": "Moderation status managed by KOP staff."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the submission was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when staff last updated the status."
+        }
+      },
+      "required": ["category", "message", "formatted", "status", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator membership marker document.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role indicator."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackSubmission" },
+      "description": "Public write-only support dropbox; readable, updatable, and deletable exclusively by verified KOP administrators."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin allowlist documents. Read-only for the owning user or another admin; client writes denied."
+    }
+  }
+}

@@ -277,7 +277,7 @@ Yes. KOP maintains an official Discord server as one of its primary community pl
 
 You can join through the official invitation link:
 
-https://discord.gg/uJs5nJwc4d
+https://discord.gg/vp3EkW68Se
 
 ### Q55. What is the purpose of the Discord server?
 
@@ -453,7 +453,7 @@ If you could not find the answer to your question in this FAQ, consider visiting
 https://www.youtube.com/@KoPOfficialYT
 
 **Official Discord Server:**  
-https://discord.gg/uJs5nJwc4d
+https://discord.gg/vp3EkW68Se
 
 We encourage visitors and community members to consult official announcements and documentation for the most accurate and up-to-date information.
 

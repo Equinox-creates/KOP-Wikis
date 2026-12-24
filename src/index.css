@@ -32,10 +32,17 @@
 
 /* Editorial Markdown Prose — inspired by GitHub Docs with warmer human polish */
 .folio-prose {
-  font-size: 0.96875rem;
+  font-size: 0.9375rem;
   line-height: 1.72;
   color: #1f2630;
   max-width: 72ch;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 640px) {
+  .folio-prose {
+    font-size: 0.96875rem;
+  }
 }
 
 .dark .folio-prose {
@@ -77,7 +84,7 @@
   margin-bottom: 0.75rem;
   padding-bottom: 0.4rem;
   border-bottom: 1px solid #eaeef4;
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: 7.5rem;
 }
 
 .dark .folio-prose h2 {
@@ -94,7 +101,7 @@
   color: #1c232d;
   margin-top: 1.75rem;
   margin-bottom: 0.55rem;
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: 7.5rem;
 }
 
 .dark .folio-prose h3 {
@@ -107,7 +114,7 @@
   margin-top: 1.35rem;
   margin-bottom: 0.4rem;
   color: #232b36;
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: 7.5rem;
 }
 
 .dark .folio-prose h4 {
@@ -351,23 +358,110 @@
 .dark .hljs-meta,
 .dark .hljs-symbol { color: #ffa657; }
 
-/* Subtle scrollbar */
+/* UI-matched custom scrollbars (Light & Dark, WebKit & Firefox) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c5cedb transparent;
+}
+
+.dark * {
+  scrollbar-color: #2d3848 transparent;
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #f4f6f9;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: #0c1016;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(110, 122, 138, 0.28);
+  background-color: #c5cedb;
   border-radius: 999px;
+  border: 2px solid #f4f6f9;
+  transition: background-color 150ms ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(110, 122, 138, 0.45);
+  background-color: #9aa8bc;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: #0969da;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background-color: #293342;
+  border: 2px solid #0c1016;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: #3f4f65;
+}
+
+.dark ::-webkit-scrollbar-thumb:active {
+  background-color: #58a6ff;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Smooth highlight pulse when jumping to a search keyword match */
+@keyframes kop-search-pulse {
+  0% {
+    background-color: rgba(9, 105, 218, 0.28);
+    box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.16);
+  }
+  70% {
+    background-color: rgba(9, 105, 218, 0.18);
+    box-shadow: 0 0 0 2px rgba(9, 105, 218, 0.1);
+  }
+  100% {
+    background-color: rgba(9, 105, 218, 0);
+    box-shadow: 0 0 0 0 rgba(9, 105, 218, 0);
+  }
+}
+
+@keyframes kop-search-pulse-dark {
+  0% {
+    background-color: rgba(88, 166, 255, 0.34);
+    box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.18);
+  }
+  70% {
+    background-color: rgba(88, 166, 255, 0.2);
+    box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.1);
+  }
+  100% {
+    background-color: rgba(88, 166, 255, 0);
+    box-shadow: 0 0 0 0 rgba(88, 166, 255, 0);
+  }
+}
+
+mark.kop-search-hit {
+  color: inherit;
+  border-radius: 0.25rem;
+  padding: 0.05em 0.15em;
+  animation: kop-search-pulse 3s ease-out forwards;
+}
+
+.dark mark.kop-search-hit {
+  animation-name: kop-search-pulse-dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

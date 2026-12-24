@@ -182,18 +182,18 @@ export function MarkdownRenderer({ content, pages, onSelectPage }: MarkdownRende
                 href={href}
                 target={isExternal ? '_blank' : undefined}
                 rel={isExternal ? 'noopener noreferrer' : undefined}
-                className="inline-flex items-baseline gap-0.5"
+                className="break-words"
               >
-                <span>{children}</span>
+                {children}
                 {isExternal && (
-                  <ExternalLink className="inline h-3 w-3 shrink-0 translate-y-[1px] opacity-65" />
+                  <ExternalLink className="ml-1 inline h-3 w-3 shrink-0 -translate-y-[1px] opacity-65" />
                 )}
               </a>
             );
           },
           table: ({ children }) => (
-            <div className="my-5 overflow-x-auto">
-              <table className="!my-0">{children}</table>
+            <div className="my-5 max-w-full overflow-x-auto [-webkit-overflow-scrolling:touch]">
+              <table className="!my-0 min-w-[440px] sm:min-w-0">{children}</table>
             </div>
           ),
         }}

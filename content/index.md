@@ -54,7 +54,7 @@ KOP operates an official Discord server that provides a dedicated online space f
 The Discord server allows members to communicate, interact, and participate in the community. It also provides a place for discussions and coordination related to the team's activities.
 
 **Official Discord Invitation:**  
-https://discord.gg/uJs5nJwc4d
+https://discord.gg/vp3EkW68Se
 
 ### 4.3 Other Platforms
 
@@ -112,7 +112,7 @@ Its long-term direction is centred on strengthening its creative identity and cr
 ## 9. External Links
 
 - **Official YouTube Channel:** https://www.youtube.com/@KoPOfficialYT
-- **Official Discord Server:** https://discord.gg/uJs5nJwc4d
+- **Official Discord Server:** https://discord.gg/vp3EkW68Se
 
 ---
 

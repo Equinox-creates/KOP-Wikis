@@ -31,4 +31,4 @@ KOP – Kingdom of Powers represents an ongoing effort to bring creative individ
 **Founded:** 16 October 2025  
 **Founder:** Reno  
 **Official YouTube:** https://www.youtube.com/@KoPOfficialYT  
-**Official Discord:** https://discord.gg/uJs5nJwc4d
+**Official Discord:** https://discord.gg/vp3EkW68Se

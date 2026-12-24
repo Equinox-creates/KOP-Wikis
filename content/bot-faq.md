@@ -15,7 +15,7 @@ The KOP bot supports the **Kingdom of Powers (KOP)** Discord community, helping 
 You can join the official **KOP – Kingdom of Powers** Discord server to connect with the community and interact with the bot:
 
 **Official Discord Server:**  
-https://discord.gg/uJs5nJwc4d
+https://discord.gg/vp3EkW68Se
 
 ### How do I follow updates and announcements?
 

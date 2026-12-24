@@ -30,6 +30,8 @@ import {
   type FeedbackCategory,
 } from '../lib/contentFilter';
 import { sanitizeHref } from '../lib/wikiUtils';
+import { submitFeedbackToFirestore } from '../lib/firebase';
+import { StaffInbox } from './StaffInbox';
 
 const MAX_LENGTH = 1900;
 const MAX_FILES = 3;
@@ -135,6 +137,7 @@ export function FeedbackView() {
     attachmentCount: number;
     title: string;
   } | null>(null);
+  const [inboxOpen, setInboxOpen] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const linkPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -279,55 +282,57 @@ export function FeedbackView() {
 
     setSubmitting(true);
     setError(null);
+    const formattedPayload = `**[${category}]**\n* ${trimmed}`;
     try {
-      let resp: Response;
-      if (attachments.length > 0) {
-        const formData = new FormData();
-        formData.append('type', category);
-        formData.append('message', trimmed);
-        attachments.forEach((item) => formData.append('files', item.file));
-        resp = await fetch('/api/feedback', {
-          method: 'POST',
-          body: formData,
-        });
-      } else {
-        resp = await fetch('/api/feedback', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: category, message: trimmed }),
-        });
-      }
+      // 1. Always save to Firebase Firestore so submissions work on both
+      //    AI Studio hosting and static GitHub Pages.
+      await submitFeedbackToFirestore({
+        category,
+        message: trimmed,
+        formatted: formattedPayload,
+        attachmentNames: attachments.map((item) => item.file.name),
+      });
 
-      const contentType = resp.headers.get('content-type') || '';
-      const data = contentType.includes('application/json')
-        ? ((await resp.json()) as {
-            ok?: boolean;
-            error?: string;
-            formatted?: string;
-            attachmentCount?: number;
-          })
-        : null;
-
-      if (!resp.ok || !data?.ok) {
-        if (resp.status === 404 || resp.status === 405) {
-          setError(
-            'Direct submission requires the hosted server. On GitHub Pages, please share your message in the official KOP Discord server: https://discord.gg/uJs5nJwc4d',
-          );
-          return;
+      // 2. Best-effort forward to the Express /api/feedback Discord webhook
+      //    proxy when running on a hosted server (silently skipped on static hosts).
+      let forwardedAttachmentCount = attachments.length;
+      try {
+        let resp: Response;
+        if (attachments.length > 0) {
+          const formData = new FormData();
+          formData.append('type', category);
+          formData.append('message', trimmed);
+          attachments.forEach((item) => formData.append('files', item.file));
+          resp = await fetch('/api/feedback', {
+            method: 'POST',
+            body: formData,
+          });
+        } else {
+          resp = await fetch('/api/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: category, message: trimmed }),
+          });
         }
-        setError(
-          data?.error ||
-            'Could not send your message right now. Please try again in a moment.',
-        );
-        return;
+
+        const contentType = resp.headers.get('content-type') || '';
+        if (resp.ok && contentType.includes('application/json')) {
+          const data = (await resp.json()) as { attachmentCount?: number };
+          if (typeof data.attachmentCount === 'number') {
+            forwardedAttachmentCount = data.attachmentCount;
+          }
+        }
+      } catch {
+        // Static hosting (e.g., GitHub Pages) has no /api/feedback server;
+        // the submission is already safely persisted in Firestore.
       }
 
       attachments.forEach((item) => {
         if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
       });
       setSubmittedInfo({
-        payload: data.formatted || `**[${category}]**\n* ${trimmed}`,
-        attachmentCount: data.attachmentCount ?? attachments.length,
+        payload: formattedPayload,
+        attachmentCount: forwardedAttachmentCount,
         title: activeOption.successTitle,
       });
       setMessage('');
@@ -335,7 +340,7 @@ export function FeedbackView() {
       setComposerTab('write');
     } catch {
       setError(
-        'Network error while sending your message. Please check your connection and try again.',
+        'Could not save your message right now. Please try again or reach out in the official KOP Discord server: https://discord.gg/vp3EkW68Se',
       );
     } finally {
       setSubmitting(false);
@@ -395,11 +400,14 @@ export function FeedbackView() {
           Feedback &amp; Support
         </h1>
         <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#5a6575] dark:text-[#92a0b3]">
-          Share feedback, report a KOP bot error, or suggest a new command or feature. Format your message, attach links or screenshots, and send straight to the KOP Discord channel.
+          Share feedback, report a KOP bot error, or suggest a new command or feature. Format your message, attach links or files, and send it straight to the KOP support center.
         </p>
       </div>
 
-      {/* Main Card */}
+      {/* Main Card or Admin Inbox */}
+      {inboxOpen ? (
+        <StaffInbox onClose={() => setInboxOpen(false)} />
+      ) : (
       <div className="overflow-hidden rounded-xl border border-[#dce2ec] bg-white dark:border-[#242e3c] dark:bg-[#111720]">
         {submittedInfo ? (
           <div className="space-y-5 p-7 sm:p-8">
@@ -707,7 +715,7 @@ export function FeedbackView() {
                       }}
                       rows={7}
                       placeholder={activeOption.placeholder}
-                      className="w-full resize-y rounded-b-lg bg-transparent px-4 py-3.5 text-sm leading-relaxed text-[#171c23] placeholder:text-[#828e9f] focus:outline-none dark:text-[#e6edf6] dark:placeholder:text-[#5d6c80]"
+                      className="w-full resize-y rounded-b-lg bg-transparent px-4 py-3.5 text-[16px] leading-relaxed text-[#171c23] placeholder:text-[#828e9f] focus:outline-none sm:text-sm dark:text-[#e6edf6] dark:placeholder:text-[#5d6c80]"
                     />
                   ) : (
                     <div className="min-h-[178px] rounded-b-lg px-4 py-3.5">
@@ -831,10 +839,22 @@ export function FeedbackView() {
           </form>
         )}
       </div>
+      )}
 
-      <p className="px-1 text-center text-[11.5px] leading-relaxed text-[#6d798b] dark:text-[#7e8ca0]">
-        Your message will be checked and taken seriously. Spam messages will not be accepted and will be deleted from the support center. Every message will be reviewed as a message for the bot.
-      </p>
+      <div className="space-y-2 px-1 text-center text-[11.5px] leading-relaxed text-[#6d798b] dark:text-[#7e8ca0]">
+        <p>
+          Your message will be checked and taken seriously. Spam messages will not be accepted and will be deleted from the support center. Every message will be reviewed as a message for the bot.
+        </p>
+        {!inboxOpen && (
+          <button
+            type="button"
+            onClick={() => setInboxOpen(true)}
+            className="text-[11px] font-medium text-[#6d798b] underline-offset-2 hover:text-[#0969da] hover:underline dark:text-[#7e8ca0] dark:hover:text-[#58a6ff]"
+          >
+            Staff inbox
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'dasguptap378@gmail.com')
+      );
+    }
+
+    function isValidAttachmentNames(data) {
+      return !('attachmentNames' in data) || (
+        data.attachmentNames is list &&
+        data.attachmentNames.size() <= 3 &&
+        (data.attachmentNames.size() < 1 || (data.attachmentNames[0] is string && data.attachmentNames[0].size() <= 200)) &&
+        (data.attachmentNames.size() < 2 || (data.attachmentNames[1] is string && data.attachmentNames[1].size() <= 200)) &&
+        (data.attachmentNames.size() < 3 || (data.attachmentNames[2] is string && data.attachmentNames[2].size() <= 200))
+      );
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['category', 'message', 'formatted', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['category', 'message', 'formatted', 'attachmentNames', 'status', 'createdAt', 'updatedAt']) &&
+        data.category is string &&
+        data.category in ['FeedBack', 'Error', 'Suggestion', 'Other'] &&
+        data.message is string &&
+        data.message.size() >= 3 &&
+        data.message.size() <= 2000 &&
+        data.formatted is string &&
+        data.formatted.size() >= 3 &&
+        data.formatted.size() <= 2050 &&
+        data.formatted == '**[' + data.category + ']**\n* ' + data.message &&
+        data.status is string &&
+        data.status in ['new', 'reviewed', 'resolved'] &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+        isValidAttachmentNames(data);
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /feedback/{feedbackId} {
+      // Public write-only support dropbox: strict schema, server timestamp, no shadow fields
+      allow create: if isValidId(feedbackId) &&
+        isValidFeedback(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        !('updatedAt' in incoming());
+
+      // Only verified administrators can read, list, update status, or delete spam
+      allow get: if isValidId(feedbackId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow update: if isValidId(feedbackId) &&
+        isAdmin() &&
+        isValidFeedback(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+  }
+}

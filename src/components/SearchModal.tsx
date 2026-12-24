@@ -7,7 +7,7 @@ interface SearchModalProps {
   open: boolean;
   pages: WikiPage[];
   onClose: () => void;
-  onSelectPage: (pageId: string) => void;
+  onSelectPage: (pageId: string, query?: string) => void;
 }
 
 function HighlightMatch({ text, query }: { text: string; query: string }) {
@@ -100,19 +100,19 @@ export function SearchModal({ open, pages, onClose, onSelectPage }: SearchModalP
         );
       } else if (e.key === 'Enter' && results.length > 0) {
         e.preventDefault();
-        onSelectPage(results[activeIndex].page.id);
+        onSelectPage(results[activeIndex].page.id, query.trim());
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, results, activeIndex, onClose, onSelectPage]);
+  }, [open, results, activeIndex, query, onClose, onSelectPage]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#0c1016]/45 px-4 pt-[10vh] backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#0c1016]/50 px-3 pt-[4vh] backdrop-blur-[2px] sm:px-4 sm:pt-[10vh]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -131,7 +131,7 @@ export function SearchModal({ open, pages, onClose, onSelectPage }: SearchModalP
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search wiki pages, headings, or paths…"
-            className="w-full bg-transparent text-[15px] text-[#11161c] placeholder:text-[#7d8898] focus:outline-none dark:text-[#f0f5fb] dark:placeholder:text-[#657386]"
+            className="w-full bg-transparent text-[16px] text-[#11161c] placeholder:text-[#7d8898] focus:outline-none sm:text-[15px] dark:text-[#f0f5fb] dark:placeholder:text-[#657386]"
           />
           {query && (
             <button
@@ -152,7 +152,7 @@ export function SearchModal({ open, pages, onClose, onSelectPage }: SearchModalP
           </button>
         </div>
 
-        <div className="max-h-[420px] overflow-y-auto p-2">
+        <div className="max-h-[65vh] overflow-y-auto p-2 sm:max-h-[420px]">
           {results.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <p className="text-sm font-medium text-[#171c23] dark:text-[#e6edf6]">
@@ -178,7 +178,7 @@ export function SearchModal({ open, pages, onClose, onSelectPage }: SearchModalP
                     type="button"
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => {
-                      onSelectPage(entry.page.id);
+                      onSelectPage(entry.page.id, query.trim());
                       onClose();
                     }}
                     className={`flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
