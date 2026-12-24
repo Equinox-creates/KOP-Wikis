@@ -399,10 +399,19 @@ export function FeedbackView() {
           return;
         }
       } else {
-        // Try hosted /api/feedback proxy (or optional VITE_FEEDBACK_API_URL)
+        // Try VITE_FEEDBACK_API_URL if set; on GitHub Pages use the Cloudflare Worker
+        // endpoint directly; on Cloudflare Workers / AI Studio use same-origin /api/feedback.
+        const envEndpoint = (
+          import.meta.env.VITE_FEEDBACK_API_URL as string | undefined
+        )?.trim();
+        const isGithubPages =
+          typeof window !== 'undefined' &&
+          window.location.hostname.toLowerCase().endsWith('.github.io');
         const endpoint =
-          (import.meta.env.VITE_FEEDBACK_API_URL as string | undefined)?.trim() ||
-          '/api/feedback';
+          envEndpoint ||
+          (isGithubPages
+            ? 'https://kop-wikis.ewps.workers.dev/api/feedback'
+            : '/api/feedback');
         let resp: Response;
         try {
           if (attachments.length > 0) {

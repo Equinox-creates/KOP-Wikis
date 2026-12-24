@@ -1,0 +1,17 @@
+name = "kop-wikis"
+main = "cloudflare-worker/worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./docs"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/feedback"]
+
+[vars]
+ALLOWED_ORIGIN = "https://equinox-creates.github.io,https://kop-wikis.ewps.workers.dev"
+
+# DO NOT put DISCORD_WEBHOOK_URL here!
+# Add it as a Secret variable in Cloudflare Dashboard:
+# Workers & Pages -> kop-wikis -> Settings -> Variables and Secrets -> Add Secret:
+#   Name: DISCORD_WEBHOOK_URL
