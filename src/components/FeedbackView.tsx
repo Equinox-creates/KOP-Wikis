@@ -8,6 +8,9 @@ import {
   CheckCircle2,
   ChevronDown,
   Code,
+  ExternalLink,
+  Eye,
+  EyeOff,
   FileText,
   HelpCircle,
   Italic,
@@ -23,6 +26,7 @@ import {
   ShieldAlert,
   Strikethrough,
   Underline,
+  Webhook,
   X,
 } from 'lucide-react';
 import {
@@ -30,12 +34,12 @@ import {
   type FeedbackCategory,
 } from '../lib/contentFilter';
 import { sanitizeHref } from '../lib/wikiUtils';
-import { submitFeedbackToFirestore } from '../lib/firebase';
-import { StaffInbox } from './StaffInbox';
 
 const MAX_LENGTH = 1900;
 const MAX_FILES = 3;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const WEBHOOK_STORAGE_KEY = 'kop-discord-webhook';
+const DISCORD_SERVER_URL = 'https://discord.gg/vp3EkW68Se';
 const ACCEPTED_TYPES =
   '.png,.jpg,.jpeg,.gif,.webp,.txt,.md,.log,.json,.csv,.pdf';
 const ALLOWED_EXT_SET = new Set([
@@ -51,6 +55,18 @@ const ALLOWED_EXT_SET = new Set([
   'csv',
   'pdf',
 ]);
+
+function isValidDiscordWebhookUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'discord.com' && host !== 'discordapp.com') return false;
+    return /^\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+/.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
 
 interface AttachedItem {
   id: string;
@@ -137,7 +153,17 @@ export function FeedbackView() {
     attachmentCount: number;
     title: string;
   } | null>(null);
-  const [inboxOpen, setInboxOpen] = useState(false);
+  const [copiedPayload, setCopiedPayload] = useState(false);
+  const [webhookOpen, setWebhookOpen] = useState(false);
+  const [showWebhook, setShowWebhook] = useState(false);
+  const [webhookUrl, setWebhookUrl] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(WEBHOOK_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [fallbackPayload, setFallbackPayload] = useState<string | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const linkPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -270,6 +296,74 @@ export function FeedbackView() {
     });
   };
 
+  const handleWebhookUrlChange = (value: string) => {
+    setWebhookUrl(value);
+    if (error) setError(null);
+    try {
+      const clean = value.trim();
+      if (clean) {
+        window.localStorage.setItem(WEBHOOK_STORAGE_KEY, clean);
+      } else {
+        window.localStorage.removeItem(WEBHOOK_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
+
+  const sendDirectToDiscord = async (
+    targetWebhookUrl: string,
+    formattedPayload: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    let resp: Response;
+    if (attachments.length > 0) {
+      const formData = new FormData();
+      formData.append(
+        'payload_json',
+        JSON.stringify({
+          content: formattedPayload,
+          allowed_mentions: { parse: [] },
+        }),
+      );
+      attachments.forEach((item, index) => {
+        formData.append(`files[${index}]`, item.file, item.file.name);
+      });
+      resp = await fetch(targetWebhookUrl, {
+        method: 'POST',
+        body: formData,
+      });
+    } else {
+      resp = await fetch(targetWebhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          content: formattedPayload,
+          allowed_mentions: { parse: [] },
+        }),
+      });
+    }
+
+    if (resp.ok) {
+      return { ok: true };
+    }
+    if (resp.status === 404 || resp.status === 401) {
+      return {
+        ok: false,
+        error: 'That Discord webhook URL is invalid or was deleted.',
+      };
+    }
+    if (resp.status === 429) {
+      return {
+        ok: false,
+        error: 'Discord rate-limited this webhook. Wait a moment and try again.',
+      };
+    }
+    return {
+      ok: false,
+      error: `Discord rejected the message (HTTP ${resp.status}). Check your webhook URL and attachments.`,
+    };
+  };
+
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (submitting) return;
@@ -280,59 +374,97 @@ export function FeedbackView() {
       return;
     }
 
+    const customWebhook = webhookUrl.trim();
+    if (customWebhook && !isValidDiscordWebhookUrl(customWebhook)) {
+      setWebhookOpen(true);
+      setError(
+        'Enter a valid Discord webhook URL (https://discord.com/api/webhooks/ID/TOKEN).',
+      );
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
+    setFallbackPayload(null);
     const formattedPayload = `**[${category}]**\n* ${trimmed}`;
     try {
-      // 1. Always save to Firebase Firestore so submissions work on both
-      //    AI Studio hosting and static GitHub Pages.
-      await submitFeedbackToFirestore({
-        category,
-        message: trimmed,
-        formatted: formattedPayload,
-        attachmentNames: attachments.map((item) => item.file.name),
-      });
+      let attachmentCount = attachments.length;
 
-      // 2. Best-effort forward to the Express /api/feedback Discord webhook
-      //    proxy when running on a hosted server (silently skipped on static hosts).
-      let forwardedAttachmentCount = attachments.length;
-      try {
+      if (customWebhook) {
+        // Discohook-style direct browser delivery to Discord webhook
+        const result = await sendDirectToDiscord(customWebhook, formattedPayload);
+        if (!result.ok) {
+          setWebhookOpen(true);
+          setError(result.error || 'Could not send message to Discord.');
+          return;
+        }
+      } else {
+        // Try hosted /api/feedback proxy (or optional VITE_FEEDBACK_API_URL)
+        const endpoint =
+          (import.meta.env.VITE_FEEDBACK_API_URL as string | undefined)?.trim() ||
+          '/api/feedback';
         let resp: Response;
-        if (attachments.length > 0) {
-          const formData = new FormData();
-          formData.append('type', category);
-          formData.append('message', trimmed);
-          attachments.forEach((item) => formData.append('files', item.file));
-          resp = await fetch('/api/feedback', {
-            method: 'POST',
-            body: formData,
-          });
-        } else {
-          resp = await fetch('/api/feedback', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: category, message: trimmed }),
-          });
+        try {
+          if (attachments.length > 0) {
+            const formData = new FormData();
+            formData.append('type', category);
+            formData.append('message', trimmed);
+            attachments.forEach((item) => formData.append('files', item.file));
+            resp = await fetch(endpoint, {
+              method: 'POST',
+              body: formData,
+            });
+          } else {
+            resp = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: category, message: trimmed }),
+            });
+          }
+        } catch {
+          setFallbackPayload(formattedPayload);
+          setWebhookOpen(true);
+          setError(
+            'No feedback server is reachable from this static host. Paste a Discord Webhook URL below to send directly (like Discohook), or copy your message and post it in the KOP Discord server.',
+          );
+          return;
         }
 
         const contentType = resp.headers.get('content-type') || '';
-        if (resp.ok && contentType.includes('application/json')) {
-          const data = (await resp.json()) as { attachmentCount?: number };
-          if (typeof data.attachmentCount === 'number') {
-            forwardedAttachmentCount = data.attachmentCount;
-          }
+        if (
+          resp.status === 404 ||
+          resp.status === 405 ||
+          !contentType.includes('application/json')
+        ) {
+          setFallbackPayload(formattedPayload);
+          setWebhookOpen(true);
+          setError(
+            'Static hosting (like GitHub Pages) has no built-in server to hide a webhook URL. Paste a Discord Webhook URL below to send directly (like Discohook), or copy your message and post it in the KOP Discord server.',
+          );
+          return;
         }
-      } catch {
-        // Static hosting (e.g., GitHub Pages) has no /api/feedback server;
-        // the submission is already safely persisted in Firestore.
+
+        const data = (await resp.json()) as {
+          ok?: boolean;
+          error?: string;
+          attachmentCount?: number;
+        };
+        if (!resp.ok || data.ok === false) {
+          setError(data.error || 'Could not send your message right now.');
+          return;
+        }
+        if (typeof data.attachmentCount === 'number') {
+          attachmentCount = data.attachmentCount;
+        }
       }
 
       attachments.forEach((item) => {
         if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
       });
+      setCopiedPayload(false);
       setSubmittedInfo({
         payload: formattedPayload,
-        attachmentCount: forwardedAttachmentCount,
+        attachmentCount,
         title: activeOption.successTitle,
       });
       setMessage('');
@@ -340,8 +472,9 @@ export function FeedbackView() {
       setComposerTab('write');
     } catch {
       setError(
-        'Could not save your message right now. Please try again or reach out in the official KOP Discord server: https://discord.gg/vp3EkW68Se',
+        'Could not reach Discord right now. Check your connection or copy your message and post it in the KOP Discord server.',
       );
+      setFallbackPayload(formattedPayload);
     } finally {
       setSubmitting(false);
     }
@@ -404,10 +537,7 @@ export function FeedbackView() {
         </p>
       </div>
 
-      {/* Main Card or Admin Inbox */}
-      {inboxOpen ? (
-        <StaffInbox onClose={() => setInboxOpen(false)} />
-      ) : (
+      {/* Main Card */}
       <div className="overflow-hidden rounded-xl border border-[#dce2ec] bg-white dark:border-[#242e3c] dark:bg-[#111720]">
         {submittedInfo ? (
           <div className="space-y-5 p-7 sm:p-8">
@@ -420,10 +550,10 @@ export function FeedbackView() {
                   {submittedInfo.title}
                 </h2>
                 <p className="mt-1 text-sm text-[#5a6575] dark:text-[#92a0b3]">
-                  Thanks for taking the time to write.
+                  Thanks for taking the time to write.{' '}
                   {submittedInfo.attachmentCount > 0
-                    ? ` Delivered with ${submittedInfo.attachmentCount} attachment${submittedInfo.attachmentCount === 1 ? '' : 's'}.`
-                    : ' Your message has been delivered.'}
+                    ? `Delivered to Discord with ${submittedInfo.attachmentCount} attachment${submittedInfo.attachmentCount === 1 ? '' : 's'}.`
+                    : 'Your message has been delivered to Discord.'}
                 </p>
               </div>
             </div>
@@ -437,17 +567,35 @@ export function FeedbackView() {
               </pre>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSubmittedInfo(null);
-                setError(null);
-              }}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#d6dde8] bg-white px-4 py-2 text-xs font-medium text-[#171c23] transition-colors hover:bg-[#f3f5f8] dark:border-[#2a3444] dark:bg-[#151c25] dark:text-[#e6edf6] dark:hover:bg-[#1d2633]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Send another submission</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmittedInfo(null);
+                  setError(null);
+                  setCopiedPayload(false);
+                }}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#d6dde8] bg-white px-4 py-2 text-xs font-medium text-[#171c23] transition-colors hover:bg-[#f3f5f8] dark:border-[#2a3444] dark:bg-[#151c25] dark:text-[#e6edf6] dark:hover:bg-[#1d2633]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Send another submission</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(submittedInfo.payload)
+                    .then(() => setCopiedPayload(true))
+                    .catch(() => {});
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d6dde8] bg-white px-3.5 py-2 text-xs font-medium text-[#465161] transition-colors hover:bg-[#f3f5f8] hover:text-[#11161c] dark:border-[#2a3444] dark:bg-[#151c25] dark:text-[#c7d2e0] dark:hover:bg-[#1d2633]"
+              >
+                {copiedPayload ? (
+                  <Check className="h-3.5 w-3.5 text-[#1a7f37] dark:text-[#3fb950]" />
+                ) : null}
+                <span>{copiedPayload ? 'Copied' : 'Copy message'}</span>
+              </button>
+            </div>
           </div>
         ) : (
           <form
@@ -800,13 +948,112 @@ export function FeedbackView() {
                 </p>
               </div>
 
+              {/* Optional Discohook-style direct Discord Webhook URL */}
+              <div className="border-t border-[#eaeef4] pt-4 dark:border-[#1e2733]">
+                <button
+                  type="button"
+                  onClick={() => setWebhookOpen((prev) => !prev)}
+                  aria-expanded={webhookOpen}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-[#4e5a6b] transition-colors hover:text-[#11161c] dark:text-[#92a0b3] dark:hover:text-[#f0f5fb]"
+                >
+                  <Webhook className="h-3.5 w-3.5 text-[#0969da] dark:text-[#58a6ff]" />
+                  <span>
+                    {webhookUrl.trim()
+                      ? 'Discord Webhook URL configured'
+                      : 'Discord Webhook URL (direct send, optional)'}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                      webhookOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {webhookOpen && (
+                  <div className="mt-3 space-y-2 rounded-lg border border-[#e3e8f0] bg-[#f7f9fc] p-3.5 dark:border-[#222c3a] dark:bg-[#0d1219]">
+                    <label
+                      htmlFor="discord-webhook-url"
+                      className="block text-[11.5px] font-medium text-[#465161] dark:text-[#b6c2d2]"
+                    >
+                      Paste a Discord Webhook URL to post directly from your browser
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="discord-webhook-url"
+                        type={showWebhook ? 'text' : 'password'}
+                        value={webhookUrl}
+                        onChange={(e) => handleWebhookUrlChange(e.target.value)}
+                        placeholder="https://discord.com/api/webhooks/..."
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="min-w-0 flex-1 rounded-md border border-[#d6dde8] bg-white px-3 py-2 font-mono text-[16px] text-[#171c23] placeholder:text-[#828e9f] focus:border-[#0969da] focus:outline-none sm:text-xs dark:border-[#2a3444] dark:bg-[#131a24] dark:text-[#e6edf6] dark:focus:border-[#58a6ff]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowWebhook((prev) => !prev)}
+                        aria-label={showWebhook ? 'Hide webhook URL' : 'Show webhook URL'}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#d6dde8] bg-white text-[#525e6f] transition-colors hover:bg-[#eef2f7] hover:text-[#11161c] dark:border-[#2a3444] dark:bg-[#131a24] dark:text-[#94a2b5] dark:hover:bg-[#1d2633] dark:hover:text-[#f0f5fb]"
+                      >
+                        {showWebhook ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                      {webhookUrl && (
+                        <button
+                          type="button"
+                          onClick={() => handleWebhookUrlChange('')}
+                          className="shrink-0 rounded-md border border-[#d6dde8] bg-white px-2.5 py-2 text-[11.5px] font-medium text-[#525e6f] transition-colors hover:bg-[#eef2f7] hover:text-[#cf222e] dark:border-[#2a3444] dark:bg-[#131a24] dark:text-[#94a2b5] dark:hover:bg-[#1d2633] dark:hover:text-[#f85149]"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-[#6d798b] dark:text-[#7e8ca0]">
+                      Saved only in this browser&apos;s local storage—just like Discohook. Messages and attachments go straight to Discord with no sign-in required.
+                    </p>
+                  </div>
+                )}
+              </div>
+
               {error && !isBlocked && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-[#f0c7c9] bg-[#fff5f5] px-3.5 py-2.5 text-xs leading-relaxed text-[#b42318] dark:border-[#5b2429] dark:bg-[#261215] dark:text-[#f97066]"
+                  className="space-y-2.5 rounded-lg border border-[#f0c7c9] bg-[#fff5f5] px-3.5 py-3 text-xs leading-relaxed text-[#b42318] dark:border-[#5b2429] dark:bg-[#261215] dark:text-[#f97066]"
                 >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                  {fallbackPayload && (
+                    <div className="flex flex-wrap items-center gap-2 pl-6">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard
+                            ?.writeText(fallbackPayload)
+                            .then(() => setCopiedPayload(true))
+                            .catch(() => {});
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#d6dde8] bg-white px-3 py-1.5 text-[11.5px] font-medium text-[#171c23] transition-colors hover:bg-[#f3f5f8] dark:border-[#2a3444] dark:bg-[#151c25] dark:text-[#e6edf6] dark:hover:bg-[#1d2633]"
+                      >
+                        {copiedPayload ? (
+                          <Check className="h-3.5 w-3.5 text-[#1a7f37] dark:text-[#3fb950]" />
+                        ) : null}
+                        <span>{copiedPayload ? 'Copied!' : 'Copy formatted message'}</span>
+                      </button>
+                      <a
+                        href={DISCORD_SERVER_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[#0969da] px-3 py-1.5 text-[11.5px] font-medium text-white transition-colors hover:bg-[#085ec4] dark:bg-[#238636] dark:hover:bg-[#2ea043]"
+                      >
+                        <span>Open KOP Discord</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -839,22 +1086,10 @@ export function FeedbackView() {
           </form>
         )}
       </div>
-      )}
 
-      <div className="space-y-2 px-1 text-center text-[11.5px] leading-relaxed text-[#6d798b] dark:text-[#7e8ca0]">
-        <p>
-          Your message will be checked and taken seriously. Spam messages will not be accepted and will be deleted from the support center. Every message will be reviewed as a message for the bot.
-        </p>
-        {!inboxOpen && (
-          <button
-            type="button"
-            onClick={() => setInboxOpen(true)}
-            className="text-[11px] font-medium text-[#6d798b] underline-offset-2 hover:text-[#0969da] hover:underline dark:text-[#7e8ca0] dark:hover:text-[#58a6ff]"
-          >
-            Staff inbox
-          </button>
-        )}
-      </div>
+      <p className="px-1 text-center text-[11.5px] leading-relaxed text-[#6d798b] dark:text-[#7e8ca0]">
+        Your message will be checked and taken seriously. Spam messages will not be accepted and will be deleted from the support center. Every message will be reviewed as a message for the bot.
+      </p>
     </div>
   );
 }
