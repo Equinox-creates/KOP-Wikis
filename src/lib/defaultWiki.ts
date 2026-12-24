@@ -76,16 +76,32 @@ const DOC_META: Record<string, PageMeta> = {
       },
     ],
   },
-  'content/command-catalog.md': {
-    title: 'Command Catalog',
+  'content/bot.md': {
+    title: 'Bot',
     folder: 'Bot',
     author: 'KOP Team',
     updatedAt: daysAgo(0),
     order: 4,
     revisions: [
       {
-        id: 'rev-cmd-catalog-1',
-        message: 'Add Bot Command Catalog table',
+        id: 'rev-bot-1',
+        message: 'Add official KOP Bot overview wiki page',
+        author: 'KOP Team',
+        timestamp: daysAgo(0),
+        content: '',
+      },
+    ],
+  },
+  'content/command-catalog.md': {
+    title: 'Command Catalog',
+    folder: 'Bot',
+    author: 'KOP Team',
+    updatedAt: daysAgo(0),
+    order: 5,
+    revisions: [
+      {
+        id: 'rev-cmd-catalog-2',
+        message: 'Update Command Catalog with official KingDom of Powers bot triggers table',
         author: 'KOP Team',
         timestamp: daysAgo(0),
         content: '',
@@ -97,7 +113,7 @@ const DOC_META: Record<string, PageMeta> = {
     folder: 'Bot',
     author: 'KOP Team',
     updatedAt: daysAgo(0),
-    order: 5,
+    order: 6,
     revisions: [
       {
         id: 'rev-bot-faq-1',
@@ -113,7 +129,7 @@ const DOC_META: Record<string, PageMeta> = {
     folder: 'Bot',
     author: 'KOP Team',
     updatedAt: daysAgo(0),
-    order: 6,
+    order: 7,
     revisions: [
       {
         id: 'rev-service-policy-1',
@@ -129,7 +145,7 @@ const DOC_META: Record<string, PageMeta> = {
     folder: 'Support',
     author: 'KOP Team',
     updatedAt: daysAgo(0),
-    order: 7,
+    order: 8,
     revisions: [
       {
         id: 'rev-faq-2',

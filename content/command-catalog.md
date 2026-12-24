@@ -1,54 +1,20 @@
 # Command Catalog
 
-Overview of the **KOP** Discord bot slash commands (`/`) and what each command does.
+Official command and interactive trigger table for the **KingDom of Powers** Discord bot.
 
-> Available commands and permissions may vary depending on your Discord server setup and role configuration. Check command autocomplete inside Discord for the live list.
-
----
-
-## General Commands
-
-| Command | How It Works | Example |
-| :--- | :--- | :--- |
-| `/help [category]` | Displays available command groups or detailed usage for a specific command. | `/help moderation` |
-| `/ping` | Checks the bot's current response latency and connection status. | `/ping` |
-| `/info` | Shows basic information about KOP – Kingdom of Powers and official links. | `/info` |
-| `/serverinfo` | Displays key details about the current Discord server (members, roles, creation date). | `/serverinfo` |
-| `/userinfo [@member]` | Shows account and server role information for a selected member. | `/userinfo @Alex` |
-
-## Setup & Configuration
-
-| Command | How It Works | Example |
-| :--- | :--- | :--- |
-| `/setup` | Runs the guided server configuration for log channels, welcome settings, and staff roles. | `/setup` |
-| `/config view` | Displays the server's currently active KOP bot settings. | `/config view` |
-| `/setlog <#channel>` | Assigns the channel where moderation and server event logs are posted. | `/setlog #mod-logs` |
-
-## Moderation Commands
-
-| Command | How It Works | Example |
-| :--- | :--- | :--- |
-| `/warn <@member> <reason>` | Issues a formal warning to a member and records it in the moderation log. | `/warn @Alex Spamming links` |
-| `/warnings <@member>` | Lists active warnings recorded for a member. | `/warnings @Alex` |
-| `/timeout <@member> <duration> [reason]` | Temporarily restricts a member from sending messages, reacting, or joining voice channels. | `/timeout @Alex 30m Cooldown` |
-| `/kick <@member> [reason]` | Removes a member from the server while allowing them to rejoin with a valid invite. | `/kick @Alex Repeated rule violations` |
-| `/ban <@member> [reason]` | Permanently bans a member from the server and logs the moderation action. | `/ban @Alex Scam links` |
-| `/purge <amount>` | Deletes a specified number of recent messages from the current channel. | `/purge 20` |
-
-## AutoMod & Safety
-
-| Command | How It Works | Example |
-| :--- | :--- | :--- |
-| `/automod status` | Shows which automated message filters are currently enabled in the server. | `/automod status` |
-| `/automod toggle <rule>` | Enables or disables a specific AutoMod protection rule (e.g., spam, links, invites). | `/automod toggle spam` |
-
-## Community & Utility
-
-| Command | How It Works | Example |
-| :--- | :--- | :--- |
-| `/poll <question> <options>` | Posts a formatted community poll so members can vote quickly. | `/poll Next animation theme?` |
-| `/announce <#channel> <message>` | Sends a clean announcement message to a designated channel (staff only). | `/announce #announcements New video out!` |
+| Command / Trigger | Type | Access | How it works | Status |
+| --- | --- | --- | --- | --- |
+| /problem-solved | Slash | Admin / Moderator | Closes and deletes the active ticket-* channel after a 3-second countdown. | Always on |
+| /test-welcome | Slash | Admin / Moderator | Replies in the current channel with a live preview of the configured Welcome Message embed. | Active |
+| !help | Chat | Everyone | Replies with your configurable Help Command guide embed (sent in the channel). | Active |
+| @KingDom of Powers !setup_verify | Mention | Administrator | Posts the CAPTCHA verification wall embed and Verify button into the configured verification channel. | Active |
+| @KingDom of Powers !setup_production | Mention | Administrator | Posts the Production Team recruitment embed and request button into the configured production channel. | Active |
+| @KingDom of Powers !grant_admin | Mention | Administrator | Grants Administrator permissions to the configured target role (the bot role must sit above it). | Always on |
+| Start Verification 🔍 | Button | Everyone | Opens a CAPTCHA image challenge and modal, grants the verified role on success, and logs the result. | Active |
+| 📃 Create Ticket | Button | Everyone | Creates a private ticket-<username> channel accessible to the requester, Admins, and Moderators. | Active |
+| Send Request ! | Button | Everyone | Creates a private <username>-Requested channel and notifies the server owner. | Active |
+| Kick / Ban / Timeout | Button | Moderator / Admin | Moderation action buttons attached to Member Joined logs to kick, ban, or time out a member for 1 hour. | Active |
 
 ---
 
-Need help with a command or found an issue? Visit **Bot FAQ** or submit a report from the **Feedback** tab in the left menu.
+For an overview of how the bot is configured, visit [[Bot]]. Need help or found an issue? Check [[Bot FAQ]] or submit a report from the **Feedback** tab.

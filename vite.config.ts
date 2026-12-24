@@ -67,9 +67,14 @@ export default defineConfig(() => {
                 description: 'Acknowledgments for the team, founder, and developers behind KOP – Kingdom of Powers.',
               },
               {
+                slug: 'bot',
+                title: 'Bot — KOP Wiki & Support',
+                description: 'Overview of the KingDom of Powers Discord bot: verification, tickets, recruitment, and moderation tools.',
+              },
+              {
                 slug: 'command-catalog',
                 title: 'Command Catalog — KOP Wiki & Support',
-                description: 'Overview of KOP Discord bot slash commands and how each command works.',
+                description: 'Official commands, mention triggers, and interactive buttons for the KingDom of Powers Discord bot.',
               },
               {
                 slug: 'bot-faq',
