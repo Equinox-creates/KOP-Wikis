@@ -2,7 +2,7 @@
   <img src="./public/kop-social-preview.png" alt="KOP — Wiki & Support" width="1200" />
 </p>
 
-# KOP — Wiki & Support
+# KOP — Wiki & Bot Support
 
 <img width="1920" height="1080" alt="Screenshot (61)" src="https://github.com/user-attachments/assets/0309d2cf-26ce-4ac4-9327-8d2a13fbfad0" />
 
